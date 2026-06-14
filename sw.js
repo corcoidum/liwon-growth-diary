@@ -1,7 +1,7 @@
 /* 리원이 성장일기 — 서비스워커
    앱 화면(껍데기)을 캐시해서 인터넷 없이도 열리게 함.
    사용자의 일기·사진 데이터는 IndexedDB(폰 안)에 따로 저장되며 여기서 다루지 않음. */
-const CACHE = "growth-diary-v1";
+const CACHE = "growth-diary-v2";
 const ASSETS = [
   "./",
   "./index.html",

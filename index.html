@@ -19,21 +19,25 @@
     --shadow:0 4px 16px rgba(120,100,80,.08);
     --radius:16px;
   }
-  *{box-sizing:border-box}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   html,body{margin:0;padding:0}
   body{
     font-family:"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
     background:var(--bg); color:var(--ink); line-height:1.55;
     -webkit-font-smoothing:antialiased;
+    overscroll-behavior-y:none;            /* 당겨서 새로고침/바운스 억제 */
   }
   button{font-family:inherit;cursor:pointer}
-  input,textarea,select{font-family:inherit;font-size:15px;color:var(--ink)}
+  /* 입력창 폰트는 16px 이상이어야 iOS에서 포커스 시 화면 확대가 안 됨 */
+  input,textarea,select{font-family:inherit;font-size:16px;color:var(--ink)}
 
   /* ---------- 상단 헤더 ---------- */
   header{
     position:sticky;top:0;z-index:50;
     background:rgba(251,247,242,.92);backdrop-filter:blur(8px);
     border-bottom:1px solid var(--line);
+    padding-top:env(safe-area-inset-top);   /* 노치 영역 회피 */
   }
   .bar{
     max-width:920px;margin:0 auto;padding:12px 18px;
@@ -177,9 +181,60 @@
   #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
   .tip{font-size:13px;color:var(--sub);background:#fff8ef;border:1px solid #f0e2cb;border-radius:10px;padding:9px 12px;margin-bottom:14px}
+
+  /* ---------- 하단 탭 바 (모바일 전용) ---------- */
+  .bottomnav{
+    display:none;position:fixed;left:0;right:0;bottom:0;z-index:60;
+    background:rgba(255,255,255,.96);backdrop-filter:blur(10px);
+    border-top:1px solid var(--line);
+    padding-bottom:env(safe-area-inset-bottom);
+  }
+  .bottomnav .inner{display:flex}
+  .bottomnav button{
+    flex:1;border:none;background:transparent;color:var(--sub);
+    display:flex;flex-direction:column;align-items:center;gap:2px;
+    padding:8px 2px 7px;font-size:11px;font-weight:600;line-height:1.1;
+  }
+  .bottomnav button .ic{font-size:21px;line-height:1}
+  .bottomnav button.active{color:var(--accent)}
+
+  /* ---------- 설치 안내 배너 ---------- */
+  #installBanner{
+    display:none;max-width:920px;margin:0 auto 14px;
+    background:#fff;border:1px solid var(--line);border-radius:14px;
+    padding:12px 14px;box-shadow:var(--shadow);
+    align-items:center;gap:10px;font-size:14px;
+  }
+  #installBanner .txt{flex:1;color:var(--ink)}
+  #installBanner .txt b{color:var(--accent)}
+  #installBanner button{border:none;border-radius:10px;padding:8px 12px;font-size:13px;font-weight:700}
+  #installBanner .go{background:var(--accent);color:#fff}
+  #installBanner .close{background:transparent;color:var(--sub);font-size:18px;padding:4px 8px}
+
+  /* ---------- 모바일 최적화 ---------- */
   @media(max-width:560px){
+    main{padding:14px 14px calc(74px + env(safe-area-inset-bottom))} /* 하단 탭바 공간 */
+    nav#tabs{display:none}                 /* 상단 탭 숨기고 하단 탭 사용 */
+    .bottomnav{display:block}
+    .bar{padding:11px 14px}
+    .logo{font-size:18px}
+    .icon-btn{padding:8px 10px;font-size:13px}
+    .card{padding:15px}
     .hero .name{font-size:21px}
     .entry .gallery img{width:90px;height:90px}
+    .btn{padding:13px 18px}                /* 터치 영역 확대 */
+    .btn.sm{padding:9px 13px;font-size:13px}
+    .thumb{width:84px;height:84px}
+    .thumb .x{width:24px;height:24px;font-size:15px}
+    #toast{bottom:calc(78px + env(safe-area-inset-bottom))}  /* 탭바 위로 */
+    /* 모달을 바텀시트로 */
+    .modal{align-items:flex-end;padding:0}
+    .modal .box{
+      border-radius:20px 20px 0 0;max-width:100%;max-height:92vh;
+      padding-bottom:calc(22px + env(safe-area-inset-bottom));
+      animation:sheetUp .28s ease;
+    }
+    @keyframes sheetUp{from{transform:translateY(100%)}to{transform:none}}
   }
 </style>
 </head>
@@ -202,6 +257,14 @@
 </header>
 
 <main>
+  <!-- 설치 안내 배너 -->
+  <div id="installBanner">
+    <span style="font-size:22px">📲</span>
+    <span class="txt" id="installText"><b>홈 화면에 추가</b>하면 앱처럼 쓸 수 있어요.</span>
+    <button class="go" id="installGo">설치</button>
+    <button class="close" onclick="dismissInstall()">×</button>
+  </div>
+
   <!-- ========== 홈 ========== -->
   <section class="view active" id="view-home">
     <div class="card">
@@ -335,6 +398,17 @@
     <div id="letterList"></div>
   </section>
 </main>
+
+<!-- 하단 탭 바 (모바일) -->
+<div class="bottomnav" id="bottomnav">
+  <div class="inner">
+    <button class="active" data-view="home"><span class="ic">🏠</span>홈</button>
+    <button data-view="diary"><span class="ic">📖</span>일기</button>
+    <button data-view="growth"><span class="ic">📈</span>성장</button>
+    <button data-view="milestone"><span class="ic">⭐</span>이정표</button>
+    <button data-view="letter"><span class="ic">💌</span>편지</button>
+  </div>
+</div>
 
 <!-- 설정 모달 -->
 <div class="modal" id="settingsModal">
@@ -471,15 +545,18 @@ let settingsPhotoDraft="";
 let letterEditId=null;
 let currentMetric="height";
 
-/* ===================== 탭 전환 ===================== */
-document.querySelectorAll(".tab").forEach(t=>{
-  t.onclick=()=>{
-    document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
-    document.querySelectorAll(".view").forEach(x=>x.classList.remove("active"));
-    t.classList.add("active");
-    $("view-"+t.dataset.view).classList.add("active");
-    if(t.dataset.view==="home")renderHome();
-  };
+/* ===================== 탭 전환 (상단 탭 + 하단 탭 동기화) ===================== */
+function setActiveView(view){
+  document.querySelectorAll(".view").forEach(x=>x.classList.remove("active"));
+  $("view-"+view).classList.add("active");
+  // 상단 탭 / 하단 탭 모두 활성표시 갱신
+  document.querySelectorAll(".tab,.bottomnav button").forEach(b=>{
+    b.classList.toggle("active", b.dataset.view===view);
+  });
+  if(view==="home")renderHome();
+}
+document.querySelectorAll(".tab,.bottomnav button").forEach(b=>{
+  b.onclick=()=>{ setActiveView(b.dataset.view); window.scrollTo({top:0}); };
 });
 
 /* ===================== 설정 ===================== */
@@ -576,7 +653,7 @@ async function editDiary(id){
   $("d_date").value=d.date;$("d_title").value=d.title||"";$("d_body").value=d.body||"";
   $("d_mood").value=d.mood||"";$("d_weather").value=d.weather||"";
   renderDiaryThumbs();$("d_cancel").style.display="";
-  document.querySelector('[data-view="diary"]').click();
+  setActiveView("diary");
   window.scrollTo({top:0,behavior:"smooth"});
 }
 async function renderDiaryList(){
@@ -779,6 +856,29 @@ $("importFile").onchange=async e=>{
     setTimeout(()=>openSettings(),400);
   }
 })();
+
+/* ===================== 홈 화면 추가(설치) 안내 ===================== */
+let deferredPrompt=null;
+const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone===true;
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+function installDismissed(){try{return localStorage.getItem("installDismissed")==="1";}catch(e){return false;}}
+function dismissInstall(){try{localStorage.setItem("installDismissed","1");}catch(e){}$("installBanner").style.display="none";}
+function showInstallBanner(){if(!installDismissed())$("installBanner").style.display="flex";}
+
+// 안드로이드/크롬: 설치 프롬프트 가로채서 버튼으로 제공
+window.addEventListener("beforeinstallprompt",e=>{
+  e.preventDefault();deferredPrompt=e;
+  if(!isStandalone)showInstallBanner();
+});
+$("installGo").onclick=async()=>{
+  if(deferredPrompt){deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null;dismissInstall();}
+};
+// iOS 사파리: 자동 프롬프트가 없으므로 직접 안내
+if(isIOS && !isStandalone){
+  $("installText").innerHTML='아래 <b>공유 버튼 → "홈 화면에 추가"</b>로 앱처럼 설치하세요.';
+  $("installGo").style.display="none";
+  showInstallBanner();
+}
 
 /* ===================== 서비스워커 (오프라인 동작) ===================== */
 if("serviceWorker" in navigator){
