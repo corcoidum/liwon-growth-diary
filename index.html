@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>리원이 성장일기</title>
+<!-- PWA (홈 화면에 추가하면 앱처럼 동작) -->
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="theme-color" content="#e8927c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="성장일기">
+<link rel="apple-touch-icon" href="./icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<style>
+  :root{
+    --bg:#fbf7f2; --card:#ffffff; --ink:#3d3a36; --sub:#8a827a;
+    --line:#ece4da; --accent:#e8927c; --accent2:#7fb0a3; --gold:#d9b26a;
+    --shadow:0 4px 16px rgba(120,100,80,.08);
+    --radius:16px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+    background:var(--bg); color:var(--ink); line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+  }
+  button{font-family:inherit;cursor:pointer}
+  input,textarea,select{font-family:inherit;font-size:15px;color:var(--ink)}
+
+  /* ---------- 상단 헤더 ---------- */
+  header{
+    position:sticky;top:0;z-index:50;
+    background:rgba(251,247,242,.92);backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line);
+  }
+  .bar{
+    max-width:920px;margin:0 auto;padding:12px 18px;
+    display:flex;align-items:center;gap:12px;
+  }
+  .logo{font-size:20px;font-weight:800;letter-spacing:-.5px;display:flex;align-items:center;gap:8px}
+  .logo .heart{color:var(--accent)}
+  .bar .spacer{flex:1}
+  .icon-btn{
+    border:1px solid var(--line);background:var(--card);border-radius:12px;
+    padding:8px 12px;font-size:14px;color:var(--sub);transition:.15s;
+  }
+  .icon-btn:hover{color:var(--ink);border-color:var(--accent)}
+
+  /* ---------- 탭 ---------- */
+  nav{max-width:920px;margin:0 auto;padding:0 12px 10px;display:flex;gap:6px;overflow-x:auto}
+  .tab{
+    border:none;background:transparent;padding:9px 14px;border-radius:999px;
+    font-size:15px;font-weight:600;color:var(--sub);white-space:nowrap;transition:.15s;
+  }
+  .tab.active{background:var(--accent);color:#fff;box-shadow:var(--shadow)}
+  .tab:hover:not(.active){background:#f3ebe2}
+
+  /* ---------- 레이아웃 ---------- */
+  main{max-width:920px;margin:0 auto;padding:18px}
+  .view{display:none;animation:fade .25s ease}
+  .view.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:18px;box-shadow:var(--shadow);margin-bottom:16px;
+  }
+  h2.section{font-size:18px;margin:4px 0 14px;display:flex;align-items:center;gap:8px}
+  .muted{color:var(--sub);font-size:14px}
+  .empty{
+    text-align:center;color:var(--sub);padding:40px 16px;font-size:15px;
+    border:1px dashed var(--line);border-radius:var(--radius);background:#fffdfb;
+  }
+  .empty .big{font-size:34px;display:block;margin-bottom:8px}
+
+  /* ---------- 폼 ---------- */
+  label.field{display:block;margin-bottom:12px;font-size:14px;font-weight:600;color:var(--sub)}
+  label.field input,label.field textarea,label.field select{
+    display:block;width:100%;margin-top:6px;padding:10px 12px;
+    border:1px solid var(--line);border-radius:10px;background:#fffdfb;outline:none;
+  }
+  label.field input:focus,label.field textarea:focus{border-color:var(--accent)}
+  textarea{resize:vertical;min-height:90px;line-height:1.6}
+  .row{display:flex;gap:12px;flex-wrap:wrap}
+  .row>label.field{flex:1;min-width:130px}
+
+  .btn{
+    border:none;border-radius:12px;padding:11px 18px;font-size:15px;font-weight:700;
+    background:var(--accent);color:#fff;transition:.15s;
+  }
+  .btn:hover{filter:brightness(1.05)}
+  .btn.sec{background:#f3ebe2;color:var(--ink)}
+  .btn.ghost{background:transparent;color:var(--sub);border:1px solid var(--line)}
+  .btn.sm{padding:6px 12px;font-size:13px;border-radius:9px}
+  .btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+
+  /* ---------- 사진 ---------- */
+  .photo-input{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:6px}
+  .thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .thumb{position:relative;width:78px;height:78px;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
+  .thumb img{width:100%;height:100%;object-fit:cover;display:block}
+  .thumb .x{
+    position:absolute;top:3px;right:3px;background:rgba(0,0,0,.55);color:#fff;
+    border:none;border-radius:50%;width:20px;height:20px;font-size:13px;line-height:1;
+  }
+
+  /* ---------- 카드 목록 ---------- */
+  .entry{border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px;background:#fffdfb}
+  .entry .top{display:flex;align-items:baseline;gap:10px;margin-bottom:6px}
+  .entry .date{font-size:13px;color:var(--accent);font-weight:700}
+  .entry .title{font-size:17px;font-weight:700;flex:1}
+  .entry .body{white-space:pre-wrap;color:#4f4a44;margin:6px 0}
+  .entry .tags{font-size:13px;color:var(--sub);margin-bottom:4px}
+  .entry .gallery{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .entry .gallery img{width:120px;height:120px;object-fit:cover;border-radius:10px;border:1px solid var(--line);cursor:pointer}
+  .entry .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
+
+  /* ---------- 홈 ---------- */
+  .hero{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+  .avatar{width:88px;height:88px;border-radius:50%;object-fit:cover;border:3px solid #fff;box-shadow:var(--shadow);background:#f3ebe2}
+  .avatar.ph{display:flex;align-items:center;justify-content:center;font-size:38px}
+  .hero .name{font-size:24px;font-weight:800}
+  .hero .age{color:var(--accent2);font-weight:700;margin-top:2px}
+  .stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin-top:4px}
+  .stat{background:#fffdfb;border:1px solid var(--line);border-radius:14px;padding:14px;text-align:center}
+  .stat .v{font-size:22px;font-weight:800}
+  .stat .l{font-size:13px;color:var(--sub);margin-top:2px}
+
+  /* ---------- 성장 그래프 ---------- */
+  .chart-tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+  .chart-tabs button{border:1px solid var(--line);background:#fffdfb;border-radius:999px;padding:6px 13px;font-size:13px;font-weight:600;color:var(--sub)}
+  .chart-tabs button.on{background:var(--accent2);color:#fff;border-color:var(--accent2)}
+  svg.chart{width:100%;height:240px;display:block}
+  table.grow{width:100%;border-collapse:collapse;margin-top:14px;font-size:14px}
+  table.grow th,table.grow td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:center}
+  table.grow th{color:var(--sub);font-weight:700;font-size:13px}
+  table.grow .del{color:var(--accent);background:none;border:none;font-size:13px}
+
+  /* ---------- 타임라인(이정표) ---------- */
+  .timeline{position:relative;margin-left:8px;padding-left:22px;border-left:2px solid var(--line)}
+  .ms{position:relative;margin-bottom:18px}
+  .ms::before{content:"⭐";position:absolute;left:-31px;top:0;font-size:15px;background:var(--bg);padding:1px}
+  .ms .date{font-size:13px;color:var(--gold);font-weight:700}
+  .ms .title{font-size:16px;font-weight:700}
+  .ms .desc{color:#4f4a44;white-space:pre-wrap}
+  .ms img{width:140px;height:140px;object-fit:cover;border-radius:12px;border:1px solid var(--line);margin-top:8px;cursor:pointer}
+  .ms .acts{display:flex;gap:8px;margin-top:6px}
+
+  /* ---------- 편지 ---------- */
+  .letter{
+    background:linear-gradient(#fffdf8,#fdf6ec);border:1px solid #efe2cb;border-radius:14px;
+    padding:20px;margin-bottom:14px;box-shadow:var(--shadow);position:relative;
+  }
+  .letter .date{font-size:13px;color:var(--gold);font-weight:700}
+  .letter .title{font-size:18px;font-weight:800;margin:2px 0 8px;font-family:Georgia,serif}
+  .letter .body{white-space:pre-wrap;color:#4a443c;font-size:15.5px;line-height:1.8}
+  .letter .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
+
+  /* ---------- 모달 ---------- */
+  .modal{position:fixed;inset:0;background:rgba(40,30,25,.55);display:none;align-items:center;justify-content:center;z-index:100;padding:18px}
+  .modal.show{display:flex}
+  .modal .box{background:var(--card);border-radius:18px;padding:22px;max-width:560px;width:100%;max-height:88vh;overflow:auto;box-shadow:0 12px 40px rgba(0,0,0,.25)}
+  .modal h3{margin:0 0 16px;font-size:19px}
+  .modal .foot{display:flex;gap:10px;justify-content:flex-end;margin-top:8px}
+  .lightbox{position:fixed;inset:0;background:rgba(0,0,0,.88);display:none;align-items:center;justify-content:center;z-index:200;padding:20px}
+  .lightbox.show{display:flex}
+  .lightbox img{max-width:100%;max-height:100%;border-radius:10px}
+
+  /* ---------- 토스트 ---------- */
+  #toast{
+    position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);
+    background:var(--ink);color:#fff;padding:11px 20px;border-radius:999px;font-size:14px;
+    opacity:0;transition:.25s;z-index:300;pointer-events:none;
+  }
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  .tip{font-size:13px;color:var(--sub);background:#fff8ef;border:1px solid #f0e2cb;border-radius:10px;padding:9px 12px;margin-bottom:14px}
+  @media(max-width:560px){
+    .hero .name{font-size:21px}
+    .entry .gallery img{width:90px;height:90px}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="bar">
+    <div class="logo"><span class="heart">♥</span> <span id="appTitle">성장일기</span></div>
+    <div class="spacer"></div>
+    <button class="icon-btn" onclick="openBackup()">💾 백업</button>
+    <button class="icon-btn" onclick="openSettings()">⚙️ 설정</button>
+  </div>
+  <nav id="tabs">
+    <button class="tab active" data-view="home">🏠 홈</button>
+    <button class="tab" data-view="diary">📖 일기</button>
+    <button class="tab" data-view="growth">📈 성장</button>
+    <button class="tab" data-view="milestone">⭐ 이정표</button>
+    <button class="tab" data-view="letter">💌 편지</button>
+  </nav>
+</header>
+
+<main>
+  <!-- ========== 홈 ========== -->
+  <section class="view active" id="view-home">
+    <div class="card">
+      <div class="hero">
+        <div id="heroAvatar"></div>
+        <div>
+          <div class="name" id="heroName">우리 아이</div>
+          <div class="age" id="heroAge">설정에서 생년월일을 입력해 주세요</div>
+        </div>
+      </div>
+    </div>
+    <div class="stat-grid" id="homeStats"></div>
+    <div class="card">
+      <h2 class="section">📖 최근 일기</h2>
+      <div id="homeDiary"></div>
+    </div>
+    <div class="card">
+      <h2 class="section">⭐ 최근 이정표</h2>
+      <div id="homeMs"></div>
+    </div>
+  </section>
+
+  <!-- ========== 일기 ========== -->
+  <section class="view" id="view-diary">
+    <div class="tip">📷 사진은 자동으로 적당한 크기로 줄여서 저장돼요. 여러 장 올릴 수 있어요.</div>
+    <div class="card">
+      <h2 class="section">📖 새 일기 쓰기</h2>
+      <div class="row">
+        <label class="field">날짜<input type="date" id="d_date"></label>
+        <label class="field">제목<input type="text" id="d_title" placeholder="오늘의 한 줄"></label>
+      </div>
+      <div class="row">
+        <label class="field">기분<select id="d_mood">
+          <option value="">—</option><option>😄 행복</option><option>😊 평온</option>
+          <option>😢 속상</option><option>😴 졸림</option><option>🤒 아픔</option><option>😡 떼쓰기</option>
+        </select></label>
+        <label class="field">날씨<select id="d_weather">
+          <option value="">—</option><option>☀️ 맑음</option><option>⛅ 구름</option>
+          <option>🌧️ 비</option><option>❄️ 눈</option><option>🌬️ 바람</option>
+        </select></label>
+      </div>
+      <label class="field">내용<textarea id="d_body" placeholder="오늘 리원이는..."></textarea></label>
+      <label class="field">사진
+        <div class="photo-input">
+          <button class="btn sec sm" type="button" onclick="document.getElementById('d_photos').click()">사진 추가</button>
+          <span class="muted" id="d_photocount">선택된 사진 없음</span>
+          <input type="file" id="d_photos" accept="image/*" multiple hidden>
+        </div>
+        <div class="thumbs" id="d_thumbs"></div>
+      </label>
+      <div class="btn-row">
+        <button class="btn" onclick="saveDiary()">저장하기</button>
+        <button class="btn ghost" id="d_cancel" style="display:none" onclick="resetDiaryForm()">편집 취소</button>
+      </div>
+    </div>
+    <h2 class="section">📚 일기 목록</h2>
+    <div id="diaryList"></div>
+  </section>
+
+  <!-- ========== 성장 데이터 ========== -->
+  <section class="view" id="view-growth">
+    <div class="card">
+      <h2 class="section">📈 측정값 입력</h2>
+      <div class="row">
+        <label class="field">날짜<input type="date" id="g_date"></label>
+        <label class="field">키 (cm)<input type="number" step="0.1" id="g_height" placeholder="예: 75.5"></label>
+        <label class="field">몸무게 (kg)<input type="number" step="0.01" id="g_weight" placeholder="예: 9.8"></label>
+      </div>
+      <div class="row">
+        <label class="field">머리둘레 (cm)<input type="number" step="0.1" id="g_head" placeholder="예: 45"></label>
+        <label class="field">발 사이즈 (mm)<input type="number" step="1" id="g_foot" placeholder="예: 120"></label>
+      </div>
+      <div class="btn-row"><button class="btn" onclick="saveGrowth()">기록 추가</button></div>
+    </div>
+    <div class="card">
+      <h2 class="section">📊 성장 곡선</h2>
+      <div class="chart-tabs" id="chartTabs">
+        <button class="on" data-metric="height">키</button>
+        <button data-metric="weight">몸무게</button>
+        <button data-metric="head">머리둘레</button>
+        <button data-metric="foot">발 사이즈</button>
+      </div>
+      <svg class="chart" id="chart" viewBox="0 0 600 240" preserveAspectRatio="none"></svg>
+      <div id="growthTableWrap"></div>
+    </div>
+  </section>
+
+  <!-- ========== 이정표 ========== -->
+  <section class="view" id="view-milestone">
+    <div class="tip">⭐ "처음" 있었던 순간을 남겨보세요. 첫 걸음마, 첫 단어, 첫 등원...</div>
+    <div class="card">
+      <h2 class="section">⭐ 이정표 기록</h2>
+      <div class="row">
+        <label class="field">날짜<input type="date" id="m_date"></label>
+        <label class="field">제목<input type="text" id="m_title" placeholder="예: 첫 걸음마 👣"></label>
+      </div>
+      <label class="field">설명<textarea id="m_desc" placeholder="그날의 이야기를 적어주세요"></textarea></label>
+      <label class="field">사진 (1장)
+        <div class="photo-input">
+          <button class="btn sec sm" type="button" onclick="document.getElementById('m_photo').click()">사진 선택</button>
+          <span class="muted" id="m_photocount">선택된 사진 없음</span>
+          <input type="file" id="m_photo" accept="image/*" hidden>
+        </div>
+        <div class="thumbs" id="m_thumb"></div>
+      </label>
+      <div class="btn-row">
+        <button class="btn" onclick="saveMilestone()">저장하기</button>
+        <button class="btn ghost" id="m_cancel" style="display:none" onclick="resetMsForm()">편집 취소</button>
+      </div>
+    </div>
+    <h2 class="section">🕰️ 타임라인</h2>
+    <div id="msList"></div>
+  </section>
+
+  <!-- ========== 편지 ========== -->
+  <section class="view" id="view-letter">
+    <div class="tip">💌 언젠가 다 자란 아이에게 보여줄 편지를 남겨보세요.</div>
+    <div class="card">
+      <h2 class="section">💌 편지 쓰기</h2>
+      <div class="row">
+        <label class="field">날짜<input type="date" id="l_date"></label>
+        <label class="field">제목<input type="text" id="l_title" placeholder="예: 첫 생일을 맞은 너에게"></label>
+      </div>
+      <label class="field">내용<textarea id="l_body" style="min-height:140px" placeholder="사랑하는 리원아,"></textarea></label>
+      <div class="btn-row">
+        <button class="btn" onclick="saveLetter()">저장하기</button>
+        <button class="btn ghost" id="l_cancel" style="display:none" onclick="resetLetterForm()">편집 취소</button>
+      </div>
+    </div>
+    <h2 class="section">📜 편지함</h2>
+    <div id="letterList"></div>
+  </section>
+</main>
+
+<!-- 설정 모달 -->
+<div class="modal" id="settingsModal">
+  <div class="box">
+    <h3>⚙️ 설정</h3>
+    <label class="field">아이 이름<input type="text" id="s_name" placeholder="리원"></label>
+    <label class="field">생년월일<input type="date" id="s_birth"></label>
+    <label class="field">대표 사진
+      <div class="photo-input">
+        <button class="btn sec sm" type="button" onclick="document.getElementById('s_photo').click()">사진 선택</button>
+        <span class="muted" id="s_photocount">없음</span>
+        <input type="file" id="s_photo" accept="image/*" hidden>
+      </div>
+      <div class="thumbs" id="s_thumb"></div>
+    </label>
+    <div class="foot">
+      <button class="btn ghost" onclick="closeModal('settingsModal')">닫기</button>
+      <button class="btn" onclick="saveSettings()">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- 백업 모달 -->
+<div class="modal" id="backupModal">
+  <div class="box">
+    <h3>💾 백업 / 복원</h3>
+    <p class="muted" style="margin-top:0">기록은 이 컴퓨터의 브라우저 안에만 저장됩니다.
+    브라우저 데이터를 지우면 사라질 수 있으니 <b>한 달에 한 번</b> 백업을 권장해요.</p>
+    <div class="btn-row">
+      <button class="btn" onclick="exportData()">⬇️ 백업 파일 내보내기</button>
+    </div>
+    <hr style="border:none;border-top:1px solid var(--line);margin:16px 0">
+    <p class="muted" style="margin-top:0">백업 파일로 전체 복원 (현재 데이터는 덮어쓰기 됩니다)</p>
+    <div class="btn-row">
+      <button class="btn sec" onclick="document.getElementById('importFile').click()">⬆️ 백업 파일 불러오기</button>
+      <input type="file" id="importFile" accept="application/json,.json" hidden>
+    </div>
+    <div class="foot"><button class="btn ghost" onclick="closeModal('backupModal')">닫기</button></div>
+  </div>
+</div>
+
+<!-- 삭제 확인 모달 -->
+<div class="modal" id="confirmModal">
+  <div class="box" style="max-width:380px">
+    <h3 id="confirmText">삭제할까요?</h3>
+    <div class="foot">
+      <button class="btn ghost" onclick="closeModal('confirmModal')">취소</button>
+      <button class="btn" id="confirmYes">삭제</button>
+    </div>
+  </div>
+</div>
+
+<div class="lightbox" id="lightbox" onclick="this.classList.remove('show')"><img id="lightboxImg" src=""></div>
+<div id="toast"></div>
+
+<script>
+/* =========================================================
+   리원이 성장일기 — 단일 파일 앱
+   저장: IndexedDB (사진 포함 전부 브라우저 안에 보관)
+   ========================================================= */
+
+const DB_NAME = "growth_diary";
+const STORES = ["settings","diary","growth","milestones","letters"];
+let db = null;
+
+/* ---------- IndexedDB 기본 ---------- */
+function openDB(){
+  return new Promise((res,rej)=>{
+    const req = indexedDB.open(DB_NAME, 1);
+    req.onupgradeneeded = e=>{
+      const d = e.target.result;
+      if(!d.objectStoreNames.contains("settings")) d.createObjectStore("settings");
+      ["diary","growth","milestones","letters"].forEach(s=>{
+        if(!d.objectStoreNames.contains(s)) d.createObjectStore(s,{keyPath:"id",autoIncrement:true});
+      });
+    };
+    req.onsuccess = e=>{db=e.target.result;res();};
+    req.onerror = e=>rej(e.target.error);
+  });
+}
+function tx(store,mode="readonly"){ return db.transaction(store,mode).objectStore(store); }
+function getAll(store){ return new Promise((res,rej)=>{const r=tx(store).getAll();r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);}); }
+function put(store,val,key){ return new Promise((res,rej)=>{const r=(key!==undefined)?tx(store,"readwrite").put(val,key):tx(store,"readwrite").put(val);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);}); }
+function getKey(store,key){ return new Promise((res,rej)=>{const r=tx(store).get(key);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);}); }
+function del(store,id){ return new Promise((res,rej)=>{const r=tx(store,"readwrite").delete(id);r.onsuccess=()=>res();r.onerror=()=>rej(r.error);}); }
+function clearStore(store){ return new Promise((res,rej)=>{const r=tx(store,"readwrite").clear();r.onsuccess=()=>res();r.onerror=()=>rej(r.error);}); }
+
+/* ---------- 유틸 ---------- */
+const $ = id=>document.getElementById(id);
+const esc = s=>(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("show");clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove("show"),2200);}
+function today(){return new Date().toISOString().slice(0,10);}
+function fmtDate(s){if(!s)return"";const d=new Date(s+"T00:00:00");return `${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,"0")}.${String(d.getDate()).padStart(2,"0")}`;}
+function openModal(id){$(id).classList.add("show");}
+function closeModal(id){$(id).classList.remove("show");}
+function lightbox(src){$("lightboxImg").src=src;$("lightbox").classList.add("show");}
+
+/* 사진 → 리사이즈 후 base64 (긴 변 1280px, JPEG 80%) */
+function fileToResizedDataURL(file,max=1280,q=0.8){
+  return new Promise((res,rej)=>{
+    const img=new Image();const fr=new FileReader();
+    fr.onload=()=>{img.onload=()=>{
+      let{width:w,height:h}=img;
+      if(w>h&&w>max){h=Math.round(h*max/w);w=max;}
+      else if(h>=w&&h>max){w=Math.round(w*max/h);h=max;}
+      const c=document.createElement("canvas");c.width=w;c.height=h;
+      c.getContext("2d").drawImage(img,0,0,w,h);
+      res(c.toDataURL("image/jpeg",q));
+    };img.onerror=rej;img.src=fr.result;};
+    fr.onerror=rej;fr.readAsDataURL(file);
+  });
+}
+
+/* 나이 계산 */
+function calcAge(birth){
+  if(!birth)return null;
+  const b=new Date(birth+"T00:00:00"),n=new Date();
+  let y=n.getFullYear()-b.getFullYear();
+  let m=n.getMonth()-b.getMonth();
+  let d=n.getDate()-b.getDate();
+  if(d<0)m--;
+  if(m<0){y--;m+=12;}
+  const totalDays=Math.floor((n-b)/86400000);
+  return {y,m,totalDays};
+}
+
+/* ===================== 상태 ===================== */
+let settings={childName:"",birthDate:"",profilePhoto:""};
+let diaryDraftPhotos=[];   // 일기 작성용 사진 배열
+let diaryEditId=null;
+let msDraftPhoto="";        // 이정표 작성용 사진
+let msEditId=null;
+let settingsPhotoDraft="";
+let letterEditId=null;
+let currentMetric="height";
+
+/* ===================== 탭 전환 ===================== */
+document.querySelectorAll(".tab").forEach(t=>{
+  t.onclick=()=>{
+    document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
+    document.querySelectorAll(".view").forEach(x=>x.classList.remove("active"));
+    t.classList.add("active");
+    $("view-"+t.dataset.view).classList.add("active");
+    if(t.dataset.view==="home")renderHome();
+  };
+});
+
+/* ===================== 설정 ===================== */
+async function loadSettings(){
+  const s=await getKey("settings","main");
+  if(s)settings=s;
+  applySettings();
+}
+function applySettings(){
+  $("appTitle").textContent=settings.childName?settings.childName+" 성장일기":"성장일기";
+  document.title=settings.childName?settings.childName+" 성장일기":"성장일기";
+}
+function openSettings(){
+  $("s_name").value=settings.childName||"";
+  $("s_birth").value=settings.birthDate||"";
+  settingsPhotoDraft=settings.profilePhoto||"";
+  renderSettingsThumb();
+  openModal("settingsModal");
+}
+function renderSettingsThumb(){
+  $("s_thumb").innerHTML=settingsPhotoDraft?`<div class="thumb"><img src="${settingsPhotoDraft}"><button class="x" onclick="settingsPhotoDraft='';renderSettingsThumb()">×</button></div>`:"";
+  $("s_photocount").textContent=settingsPhotoDraft?"사진 선택됨":"없음";
+}
+$("s_photo").onchange=async e=>{if(e.target.files[0]){settingsPhotoDraft=await fileToResizedDataURL(e.target.files[0],600,0.85);renderSettingsThumb();}e.target.value="";};
+async function saveSettings(){
+  settings.childName=$("s_name").value.trim();
+  settings.birthDate=$("s_birth").value;
+  settings.profilePhoto=settingsPhotoDraft;
+  await put("settings",settings,"main");
+  applySettings();closeModal("settingsModal");renderHome();toast("설정이 저장되었어요");
+}
+
+/* ===================== 홈 ===================== */
+async function renderHome(){
+  // 프로필
+  const av=$("heroAvatar");
+  av.outerHTML=settings.profilePhoto
+    ? `<img class="avatar" id="heroAvatar" src="${settings.profilePhoto}">`
+    : `<div class="avatar ph" id="heroAvatar">👶</div>`;
+  $("heroName").textContent=settings.childName||"우리 아이";
+  const age=calcAge(settings.birthDate);
+  $("heroAge").textContent=age
+    ? `${age.y}살 ${age.m}개월 (${age.totalDays.toLocaleString()}일째)`
+    : "설정에서 생년월일을 입력해 주세요";
+
+  const [diary,growth,ms]=await Promise.all([getAll("diary"),getAll("growth"),getAll("milestones")]);
+  const lastG=growth.slice().sort((a,b)=>a.date<b.date?1:-1)[0];
+  $("homeStats").innerHTML=`
+    <div class="stat"><div class="v">${diary.length}</div><div class="l">📖 일기</div></div>
+    <div class="stat"><div class="v">${ms.length}</div><div class="l">⭐ 이정표</div></div>
+    <div class="stat"><div class="v">${lastG&&lastG.height?lastG.height:"—"}</div><div class="l">키 (cm)</div></div>
+    <div class="stat"><div class="v">${lastG&&lastG.weight?lastG.weight:"—"}</div><div class="l">몸무게 (kg)</div></div>`;
+
+  const recentD=diary.slice().sort((a,b)=>a.date<b.date?1:-1).slice(0,2);
+  $("homeDiary").innerHTML=recentD.length?recentD.map(d=>`
+    <div class="entry">
+      <div class="top"><span class="date">${fmtDate(d.date)}</span><span class="title">${esc(d.title)||"(제목 없음)"}</span></div>
+      <div class="body">${esc((d.body||"").slice(0,120))}${(d.body||"").length>120?"…":""}</div>
+    </div>`).join(""):`<div class="empty"><span class="big">📖</span>아직 일기가 없어요. 첫 일기를 남겨보세요!</div>`;
+
+  const recentM=ms.slice().sort((a,b)=>a.date<b.date?1:-1).slice(0,3);
+  $("homeMs").innerHTML=recentM.length?recentM.map(m=>`
+    <div class="entry"><div class="top"><span class="date">${fmtDate(m.date)}</span><span class="title">${esc(m.title)}</span></div></div>`).join("")
+    :`<div class="empty"><span class="big">⭐</span>특별한 첫 순간을 기록해 보세요.</div>`;
+}
+
+/* ===================== 일기 ===================== */
+$("d_photos").onchange=async e=>{
+  for(const f of e.target.files){diaryDraftPhotos.push(await fileToResizedDataURL(f));}
+  e.target.value="";renderDiaryThumbs();
+};
+function renderDiaryThumbs(){
+  $("d_thumbs").innerHTML=diaryDraftPhotos.map((p,i)=>`<div class="thumb"><img src="${p}"><button class="x" onclick="diaryDraftPhotos.splice(${i},1);renderDiaryThumbs()">×</button></div>`).join("");
+  $("d_photocount").textContent=diaryDraftPhotos.length?`${diaryDraftPhotos.length}장 선택됨`:"선택된 사진 없음";
+}
+async function saveDiary(){
+  const date=$("d_date").value||today();
+  const title=$("d_title").value.trim();
+  const body=$("d_body").value.trim();
+  if(!title&&!body&&!diaryDraftPhotos.length){toast("내용이나 제목, 사진 중 하나는 입력해 주세요");return;}
+  const rec={date,title,body,mood:$("d_mood").value,weather:$("d_weather").value,photos:diaryDraftPhotos.slice()};
+  if(diaryEditId!==null)rec.id=diaryEditId;
+  await put("diary",rec);
+  resetDiaryForm();renderDiaryList();toast("일기가 저장되었어요 💕");
+}
+function resetDiaryForm(){
+  diaryEditId=null;diaryDraftPhotos=[];
+  $("d_date").value=today();$("d_title").value="";$("d_body").value="";$("d_mood").value="";$("d_weather").value="";
+  renderDiaryThumbs();$("d_cancel").style.display="none";
+}
+async function editDiary(id){
+  const d=await getKey("diary",id);if(!d)return;
+  diaryEditId=id;diaryDraftPhotos=(d.photos||[]).slice();
+  $("d_date").value=d.date;$("d_title").value=d.title||"";$("d_body").value=d.body||"";
+  $("d_mood").value=d.mood||"";$("d_weather").value=d.weather||"";
+  renderDiaryThumbs();$("d_cancel").style.display="";
+  document.querySelector('[data-view="diary"]').click();
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+async function renderDiaryList(){
+  const list=(await getAll("diary")).sort((a,b)=>a.date<b.date?1:-1);
+  $("diaryList").innerHTML=list.length?list.map(d=>`
+    <div class="entry">
+      <div class="top"><span class="date">${fmtDate(d.date)}</span><span class="title">${esc(d.title)||"(제목 없음)"}</span></div>
+      ${(d.mood||d.weather)?`<div class="tags">${esc(d.mood||"")} ${esc(d.weather||"")}</div>`:""}
+      ${d.body?`<div class="body">${esc(d.body)}</div>`:""}
+      ${d.photos&&d.photos.length?`<div class="gallery">${d.photos.map(p=>`<img src="${p}" onclick="lightbox('${p}')">`).join("")}</div>`:""}
+      <div class="acts">
+        <button class="btn sec sm" onclick="editDiary(${d.id})">수정</button>
+        <button class="btn ghost sm" onclick="askDelete('diary',${d.id},renderDiaryList)">삭제</button>
+      </div>
+    </div>`).join(""):`<div class="empty"><span class="big">📖</span>아직 일기가 없어요.</div>`;
+}
+
+/* ===================== 성장 데이터 ===================== */
+async function saveGrowth(){
+  const date=$("g_date").value||today();
+  const height=parseFloat($("g_height").value)||null;
+  const weight=parseFloat($("g_weight").value)||null;
+  const head=parseFloat($("g_head").value)||null;
+  const foot=parseFloat($("g_foot").value)||null;
+  if(height===null&&weight===null&&head===null&&foot===null){toast("측정값을 하나 이상 입력해 주세요");return;}
+  await put("growth",{date,height,weight,head,foot});
+  $("g_height").value="";$("g_weight").value="";$("g_head").value="";$("g_foot").value="";
+  renderGrowth();toast("성장 기록이 추가되었어요 📈");
+}
+document.querySelectorAll("#chartTabs button").forEach(b=>{
+  b.onclick=()=>{document.querySelectorAll("#chartTabs button").forEach(x=>x.classList.remove("on"));b.classList.add("on");currentMetric=b.dataset.metric;renderGrowth();};
+});
+const METRIC_LABEL={height:"키 (cm)",weight:"몸무게 (kg)",head:"머리둘레 (cm)",foot:"발 사이즈 (mm)"};
+async function renderGrowth(){
+  const data=(await getAll("growth")).sort((a,b)=>a.date<b.date?1:-1);
+  drawChart(data.filter(d=>d[currentMetric]!=null).sort((a,b)=>a.date<b.date?-1:1));
+  // 표
+  $("growthTableWrap").innerHTML=data.length?`
+    <table class="grow">
+      <tr><th>날짜</th><th>키</th><th>몸무게</th><th>머리둘레</th><th>발</th><th></th></tr>
+      ${data.map(d=>`<tr>
+        <td>${fmtDate(d.date)}</td><td>${d.height??"—"}</td><td>${d.weight??"—"}</td>
+        <td>${d.head??"—"}</td><td>${d.foot??"—"}</td>
+        <td><button class="del" onclick="askDelete('growth',${d.id},renderGrowth)">삭제</button></td>
+      </tr>`).join("")}
+    </table>`:`<div class="empty" style="margin-top:14px"><span class="big">📈</span>측정값을 입력하면 성장 곡선이 그려져요.</div>`;
+}
+function drawChart(pts){
+  const svg=$("chart"),W=600,H=240,pad={l:44,r:14,t:18,b:28};
+  if(pts.length<1){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="#b3a99c" font-size="14">데이터가 없어요</text>`;return;}
+  const vals=pts.map(p=>p[currentMetric]);
+  let min=Math.min(...vals),max=Math.max(...vals);
+  if(min===max){min-=1;max+=1;}
+  const range=max-min;min-=range*0.12;max+=range*0.12;
+  const x=i=>pad.l+(pts.length===1?(W-pad.l-pad.r)/2:i*(W-pad.l-pad.r)/(pts.length-1));
+  const y=v=>pad.t+(H-pad.t-pad.b)*(1-(v-min)/(max-min));
+  let g="";
+  // 가로 눈금
+  for(let k=0;k<=4;k++){
+    const v=min+(max-min)*k/4,yy=y(v);
+    g+=`<line x1="${pad.l}" y1="${yy}" x2="${W-pad.r}" y2="${yy}" stroke="#f0e8de"/>`;
+    g+=`<text x="${pad.l-6}" y="${yy+4}" text-anchor="end" font-size="11" fill="#a99f93">${v.toFixed(1)}</text>`;
+  }
+  // 선
+  const line=pts.map((p,i)=>`${x(i)},${y(p[currentMetric])}`).join(" ");
+  const area=`${pad.l},${H-pad.b} ${line} ${x(pts.length-1)},${H-pad.b}`;
+  g+=`<polygon points="${area}" fill="rgba(127,176,163,.14)"/>`;
+  g+=`<polyline points="${line}" fill="none" stroke="#7fb0a3" stroke-width="2.5" stroke-linejoin="round"/>`;
+  pts.forEach((p,i)=>{
+    g+=`<circle cx="${x(i)}" cy="${y(p[currentMetric])}" r="4" fill="#fff" stroke="#7fb0a3" stroke-width="2.5"/>`;
+    g+=`<text x="${x(i)}" y="${y(p[currentMetric])-10}" text-anchor="middle" font-size="11" fill="#5c8479" font-weight="700">${p[currentMetric]}</text>`;
+    const lab=p.date.slice(5).replace("-",".");
+    g+=`<text x="${x(i)}" y="${H-8}" text-anchor="middle" font-size="10" fill="#a99f93">${lab}</text>`;
+  });
+  g+=`<text x="${pad.l}" y="12" font-size="12" fill="#7fb0a3" font-weight="700">${METRIC_LABEL[currentMetric]}</text>`;
+  svg.innerHTML=g;
+}
+
+/* ===================== 이정표 ===================== */
+$("m_photo").onchange=async e=>{if(e.target.files[0]){msDraftPhoto=await fileToResizedDataURL(e.target.files[0]);renderMsThumb();}e.target.value="";};
+function renderMsThumb(){
+  $("m_thumb").innerHTML=msDraftPhoto?`<div class="thumb"><img src="${msDraftPhoto}"><button class="x" onclick="msDraftPhoto='';renderMsThumb()">×</button></div>`:"";
+  $("m_photocount").textContent=msDraftPhoto?"사진 선택됨":"선택된 사진 없음";
+}
+async function saveMilestone(){
+  const date=$("m_date").value||today();
+  const title=$("m_title").value.trim();
+  const desc=$("m_desc").value.trim();
+  if(!title){toast("제목을 입력해 주세요");return;}
+  const rec={date,title,description:desc,photo:msDraftPhoto};
+  if(msEditId!==null)rec.id=msEditId;
+  await put("milestones",rec);
+  resetMsForm();renderMsList();toast("이정표가 저장되었어요 ⭐");
+}
+function resetMsForm(){msEditId=null;msDraftPhoto="";$("m_date").value=today();$("m_title").value="";$("m_desc").value="";renderMsThumb();$("m_cancel").style.display="none";}
+async function editMs(id){
+  const m=await getKey("milestones",id);if(!m)return;
+  msEditId=id;msDraftPhoto=m.photo||"";
+  $("m_date").value=m.date;$("m_title").value=m.title;$("m_desc").value=m.description||"";
+  renderMsThumb();$("m_cancel").style.display="";window.scrollTo({top:0,behavior:"smooth"});
+}
+async function renderMsList(){
+  const list=(await getAll("milestones")).sort((a,b)=>a.date<b.date?1:-1);
+  $("msList").innerHTML=list.length?`<div class="timeline">${list.map(m=>`
+    <div class="ms">
+      <div class="date">${fmtDate(m.date)}</div>
+      <div class="title">${esc(m.title)}</div>
+      ${m.description?`<div class="desc">${esc(m.description)}</div>`:""}
+      ${m.photo?`<img src="${m.photo}" onclick="lightbox('${m.photo}')">`:""}
+      <div class="acts">
+        <button class="btn sec sm" onclick="editMs(${m.id})">수정</button>
+        <button class="btn ghost sm" onclick="askDelete('milestones',${m.id},renderMsList)">삭제</button>
+      </div>
+    </div>`).join("")}</div>`:`<div class="empty"><span class="big">⭐</span>아직 이정표가 없어요.</div>`;
+}
+
+/* ===================== 편지 ===================== */
+async function saveLetter(){
+  const date=$("l_date").value||today();
+  const title=$("l_title").value.trim();
+  const body=$("l_body").value.trim();
+  if(!body){toast("편지 내용을 입력해 주세요");return;}
+  const rec={date,title,body};
+  if(letterEditId!==null)rec.id=letterEditId;
+  await put("letters",rec);
+  resetLetterForm();renderLetterList();toast("편지가 저장되었어요 💌");
+}
+function resetLetterForm(){letterEditId=null;$("l_date").value=today();$("l_title").value="";$("l_body").value="";$("l_cancel").style.display="none";}
+async function editLetter(id){
+  const l=await getKey("letters",id);if(!l)return;
+  letterEditId=id;$("l_date").value=l.date;$("l_title").value=l.title||"";$("l_body").value=l.body||"";
+  $("l_cancel").style.display="";window.scrollTo({top:0,behavior:"smooth"});
+}
+async function renderLetterList(){
+  const list=(await getAll("letters")).sort((a,b)=>a.date<b.date?1:-1);
+  $("letterList").innerHTML=list.length?list.map(l=>`
+    <div class="letter">
+      <div class="date">${fmtDate(l.date)}</div>
+      <div class="title">${esc(l.title)||"제목 없는 편지"}</div>
+      <div class="body">${esc(l.body)}</div>
+      <div class="acts">
+        <button class="btn sec sm" onclick="editLetter(${l.id})">수정</button>
+        <button class="btn ghost sm" onclick="askDelete('letters',${l.id},renderLetterList)">삭제</button>
+      </div>
+    </div>`).join(""):`<div class="empty"><span class="big">💌</span>아직 편지가 없어요.</div>`;
+}
+
+/* ===================== 삭제 확인 ===================== */
+function askDelete(store,id,after){
+  $("confirmText").textContent="정말 삭제할까요? 되돌릴 수 없어요.";
+  openModal("confirmModal");
+  $("confirmYes").onclick=async()=>{await del(store,id);closeModal("confirmModal");after();renderHome();toast("삭제되었어요");};
+}
+
+/* ===================== 백업 / 복원 ===================== */
+function openBackup(){openModal("backupModal");}
+async function exportData(){
+  const dump={
+    _app:"growth_diary",_version:1,_exportedAt:new Date().toISOString(),
+    settings:await getKey("settings","main")||settings,
+    diary:await getAll("diary"),growth:await getAll("growth"),
+    milestones:await getAll("milestones"),letters:await getAll("letters")
+  };
+  const blob=new Blob([JSON.stringify(dump)],{type:"application/json"});
+  const a=document.createElement("a");
+  const nm=(settings.childName||"성장일기").replace(/\s/g,"");
+  a.href=URL.createObjectURL(blob);a.download=`${nm}_백업_${today()}.json`;
+  a.click();URL.revokeObjectURL(a.href);
+  toast("백업 파일을 내려받았어요 💾");
+}
+$("importFile").onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;e.target.value="";
+  try{
+    const data=JSON.parse(await f.text());
+    if(data._app!=="growth_diary")throw 0;
+    await clearStore("diary");await clearStore("growth");await clearStore("milestones");await clearStore("letters");
+    if(data.settings)await put("settings",data.settings,"main");
+    for(const r of(data.diary||[]))await put("diary",r);
+    for(const r of(data.growth||[]))await put("growth",r);
+    for(const r of(data.milestones||[]))await put("milestones",r);
+    for(const r of(data.letters||[]))await put("letters",r);
+    await loadSettings();
+    renderHome();renderDiaryList();renderGrowth();renderMsList();renderLetterList();
+    closeModal("backupModal");toast("복원이 완료되었어요 ✅");
+  }catch(err){toast("올바른 백업 파일이 아니에요");}
+};
+
+/* ===================== 시작 ===================== */
+(async function init(){
+  try{await openDB();}catch(e){
+    document.body.innerHTML='<div style="padding:40px;text-align:center;font-family:sans-serif">'+
+      '<h2>저장소를 열 수 없어요 😢</h2><p>브라우저의 시크릿(프라이빗) 모드에서는 기록이 저장되지 않을 수 있어요.<br>일반 창에서 열어 주세요.</p></div>';
+    return;
+  }
+  await loadSettings();
+  [$("d_date"),$("g_date"),$("m_date"),$("l_date")].forEach(el=>el.value=today());
+  renderHome();renderDiaryList();renderGrowth();renderMsList();renderLetterList();
+  // 첫 실행: 설정 안내
+  if(!settings.birthDate && !settings.childName){
+    setTimeout(()=>openSettings(),400);
+  }
+})();
+
+/* ===================== 서비스워커 (오프라인 동작) ===================== */
+if("serviceWorker" in navigator){
+  window.addEventListener("load",()=>{
+    navigator.serviceWorker.register("./sw.js").catch(()=>{});
+  });
+}
+</script>
+</body>
+</html>
